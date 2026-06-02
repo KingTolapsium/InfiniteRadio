@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>∞ Infinite Radio</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #080a0f;
+  --bg2:      #0e1118;
+  --bg3:      #151922;
+  --line:     #1e2430;
+  --text1:    #e8eaf0;
+  --text2:    #8892a4;
+  --text3:    #4a5568;
+  --accent:   #00e5ff;
+  --accent2:  #ff6b35;
+  --green:    #39d98a;
+  --red:      #ff4757;
+  --yellow:   #ffd700;
+  --glow:     0 0 20px rgba(0,229,255,0.25);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text1);
+  font-family: 'DM Mono', monospace;
+  overflow: hidden;
+}
+
+/* ── BACKGROUND PULSE ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 100%, rgba(0,229,255,0.04) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── LAYOUT ── */
+#app {
+  position: relative;
+  z-index: 1;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: 280px 1fr;
+  grid-template-areas:
+    "header header"
+    "sidebar main"
+    "player  player";
+}
+
+/* ── HEADER ── */
+header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg2);
+}
+
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  letter-spacing: 4px;
+  color: var(--accent);
+  text-shadow: var(--glow);
+}
+.logo span { color: var(--text3); font-size: 18px; }
+
+.header-status {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.svc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.5px;
+}
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--text3);
+  flex-shrink: 0;
+}
+.dot.ok  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot.err { background: var(--red); }
+.dot.busy { background: var(--yellow); animation: blink 0.8s infinite; }
+
+@keyframes blink { 50% { opacity: 0.2; } }
+
+.btn-settings {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 5px 12px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+.btn-settings:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── SIDEBAR ── */
+aside {
+  grid-area: sidebar;
+  border-right: 1px solid var(--line);
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.section-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  text-transform: uppercase;
+  padding: 14px 16px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.seed-area {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.seed-area label {
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 6px;
+}
+
+textarea#seed-prompt {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  color: var(--text1);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 10px;
+  resize: none;
+  height: 100px;
+  line-height: 1.6;
+  outline: none;
+  transition: border-color 0.2s;
+}
+textarea#seed-prompt:focus { border-color: var(--accent); }
+
+.btn-launch {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 3px;
+  padding: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-launch:hover { background: #33eaff; box-shadow: var(--glow); }
+.btn-launch:disabled { background: var(--bg3); color: var(--text3); cursor: not-allowed; box-shadow: none; }
+
+.duration-area {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.duration-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.duration-label {
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.duration-value {
+  font-size: 11px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+input[type=range]#duration-slider {
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  background: var(--line);
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]#duration-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(0,229,255,0.5);
+  cursor: pointer;
+}
+input[type=range]#duration-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  background: var(--accent);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.prompt-path-area {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.prompt-path-area label {
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 6px;
+}
+input.path-input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  color: var(--text1);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 7px 10px;
+  outline: none;
+}
+input.path-input:focus { border-color: var(--accent); }
+
+.variation-area {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.variation-area label {
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text2);
+}
+.mini-toggle {
+  width: 32px; height: 17px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.mini-toggle::after {
+  content: '';
+  position: absolute;
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  background: var(--text3);
+  top: 2px; left: 2px;
+  transition: all 0.2s;
+}
+.mini-toggle.on { background: rgba(0,229,255,0.15); border-color: var(--accent); }
+.mini-toggle.on::after { background: var(--accent); left: 17px; }
+
+.sidebar-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 16px;
+}
+.sidebar-log::-webkit-scrollbar { width: 3px; }
+.sidebar-log::-webkit-scrollbar-thumb { background: var(--line); }
+
+.log-entry {
+  font-size: 10px;
+  color: var(--text3);
+  line-height: 1.7;
+  padding: 2px 0;
+  border-bottom: 1px solid transparent;
+}
+.log-entry.accent { color: var(--accent); }
+.log-entry.warn { color: var(--yellow); }
+.log-entry.err { color: var(--red); }
+.log-entry.ok { color: var(--green); }
+
+/* ── MAIN AREA ── */
+main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── VIZ ── */
+#viz-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+canvas#viz {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.now-playing-overlay {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  pointer-events: none;
+}
+.now-playing-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text3);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.now-playing-prompt {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(18px, 2.5vw, 32px);
+  color: var(--text1);
+  letter-spacing: 2px;
+  max-width: 600px;
+  line-height: 1.3;
+  text-shadow: 0 0 40px rgba(0,0,0,0.9);
+}
+.now-playing-state {
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  margin-top: 12px;
+  min-height: 16px;
+}
+
+/* ── QUEUE STRIP ── */
+#queue-strip {
+  background: var(--bg2);
+  border-top: 1px solid var(--line);
+  padding: 10px 24px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+}
+.queue-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.queue-card {
+  flex: 1;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  font-size: 10px;
+  color: var(--text2);
+  line-height: 1.4;
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.queue-card.generating {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.queue-card.ready {
+  border-color: var(--green);
+  color: var(--green);
+}
+.queue-card.empty {
+  color: var(--text3);
+  font-style: italic;
+}
+.queue-progress {
+  position: absolute;
+  bottom: 0; left: 0;
+  height: 2px;
+  background: var(--yellow);
+  width: 0%;
+  transition: width 0.3s;
+}
+.queue-card.ready .queue-progress { background: var(--green); width: 100%; }
+
+/* ── PLAYER BAR ── */
+#player {
+  grid-area: player;
+  background: var(--bg2);
+  border-top: 1px solid var(--line);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.player-time {
+  font-size: 11px;
+  color: var(--text3);
+  font-variant-numeric: tabular-nums;
+  min-width: 90px;
+}
+
+#progress-track {
+  flex: 1;
+  height: 3px;
+  background: var(--bg3);
+  border: none;
+  cursor: pointer;
+  position: relative;
+}
+#progress-fill {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  pointer-events: none;
+  transition: width 0.5s linear;
+}
+#progress-track:hover #progress-fill { background: #33eaff; }
+
+.btn-skip {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 7px 20px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+.btn-skip:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+.btn-skip:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.btn-stop {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 7px 16px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: all 0.2s;
+}
+.btn-stop:hover { border-color: var(--red); color: var(--red); }
+
+.btn-wait {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 7px 16px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+.btn-wait:hover { border-color: var(--yellow); color: var(--yellow); }
+.btn-wait.active {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  background: rgba(255, 215, 0, 0.08);
+  box-shadow: 0 0 8px rgba(255,215,0,0.15);
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  width: 480px;
+  max-width: 95vw;
+  padding: 28px;
+}
+
+.modal h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 3px;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+
+.field { margin-bottom: 16px; }
+.field label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--text3);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.field input, .field select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  color: var(--text1);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  padding: 8px 10px;
+  outline: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field .hint {
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.btn-cancel {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 8px 18px;
+  cursor: pointer;
+}
+.btn-save {
+  background: var(--accent);
+  border: none;
+  color: var(--bg);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 8px 18px;
+  cursor: pointer;
+  letter-spacing: 1px;
+}
+
+.wf-json-field textarea {
+  width: 100%;
+  height: 120px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  color: var(--text1);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  padding: 8px;
+  resize: vertical;
+  outline: none;
+}
+.wf-json-field textarea:focus { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">∞ INFINITE RADIO <span>// AI MUSIC STREAM</span></div>
+    <div class="header-status">
+      <div class="svc">
+        <div class="dot" id="lms-dot"></div>
+        <span id="lms-label">LM Studio</span>
+      </div>
+      <div class="svc">
+        <div class="dot" id="comfy-dot"></div>
+        <span id="comfy-label">ComfyUI</span>
+      </div>
+      <button class="btn-settings" onclick="openSettings()">settings</button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="section-label">seed prompt</div>
+    <div class="seed-area">
+      <label>describe the music vibe</label>
+      <textarea id="seed-prompt" placeholder="dark ambient drone with lo-fi tape hiss, melancholic, slow evolving pads, minimal percussion"></textarea>
+      <button class="btn-launch" id="launch-btn" onclick="launch()">▶ START RADIO</button>
+      <div class="duration-area">
+        <div class="duration-row">
+          <span class="duration-label">track length</span>
+          <span class="duration-value" id="duration-display">2:30</span>
+        </div>
+        <input type="range" id="duration-slider" min="60" max="300" step="5" value="150"
+               oninput="updateDurationDisplay(this.value)">
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-top:1px">
+          <span>1:00</span><span>5:00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-path-area">
+      <label>comfyui prompt node path</label>
+      <input class="path-input" id="prompt-path" placeholder="62.inputs.text" value="62.inputs.text">
+      <div style="font-size:9px;color:var(--text3);margin-top:4px;line-height:1.5">For the bundled simple JSON: <strong style="color:var(--accent)">62.inputs.text</strong> (positive CLIP node). Gemma pre-formats the full prompt so no TextGenerate node needed.</div>
+    </div>
+
+    <div class="variation-area">
+      <label>variation settings</label>
+      <div class="toggle-row">
+        <span>unload LMS before generate</span>
+        <div class="mini-toggle on" id="tog-unload-lms" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="toggle-row">
+        <span>purge ComfyUI after generate</span>
+        <div class="mini-toggle" id="tog-purge-comfy" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="toggle-row">
+        <span>reload LMS after generate</span>
+        <div class="mini-toggle on" id="tog-reload-lms" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+
+    <div class="section-label">activity log</div>
+    <div class="sidebar-log" id="log"></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div id="viz-wrap">
+      <canvas id="viz"></canvas>
+      <div class="now-playing-overlay">
+        <div class="now-playing-label">NOW PLAYING</div>
+        <div class="now-playing-prompt" id="np-prompt">—</div>
+        <div class="now-playing-state" id="np-state"></div>
+      </div>
+    </div>
+
+    <!-- NEXT UP STRIP -->
+    <div id="queue-strip">
+      <div class="queue-label">next</div>
+      <div class="queue-card empty" id="queue-card">
+        <span id="queue-text">waiting for start…</span>
+        <div class="queue-progress" id="queue-progress"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PLAYER BAR -->
+  <div id="player">
+    <div class="player-time" id="player-time">0:00 / 0:00</div>
+    <div id="progress-track" onclick="seekAudio(event)">
+      <div id="progress-fill"></div>
+    </div>
+    <button class="btn-skip" id="skip-btn" disabled onclick="skip()">skip ▶▶</button>
+    <button class="btn-wait" id="wait-btn" onclick="toggleWait()" title="When enabled, silence plays after current track until next generation is ready">⏸ wait for next</button>
+    <button class="btn-stop" onclick="stop()">■ stop</button>
+  </div>
+
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h2>settings</h2>
+
+    <div class="field">
+      <label>LM Studio URL</label>
+      <input id="cfg-lms-url" value="http://localhost:1234">
+    </div>
+    <div class="field">
+      <label>LM Studio model (for variation prompts)</label>
+      <select id="cfg-model">
+        <option value="">— select after checking connection —</option>
+      </select>
+      <div class="hint">Gemma 3 / 4 recommended. Generates fully-formatted Stable Audio 3 prompts including BPM and Length — no CLIP text generation needed in ComfyUI.</div>
+    </div>
+    <div class="field">
+      <label>ComfyUI URL</label>
+      <input id="cfg-comfy-url" value="http://localhost:8188">
+    </div>
+    <div class="field">
+      <label>workflow JSON</label>
+      <div class="wf-json-field">
+        <textarea id="cfg-wf-json" placeholder="Paste your ComfyUI audio workflow JSON here (API format — enable Dev mode in ComfyUI Settings then Save (API Format))."></textarea>
+      </div>
+      <div class="hint">Use the bundled <strong>stable_audio_3_simple_gemma.json</strong>. API format — enable Dev mode in ComfyUI → Save (API Format). Prompt path: <code>62.inputs.text</code>.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeSettings()">cancel</button>
+      <button class="btn-save" onclick="saveSettings()">save & check</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let cfg = {
+  lmsUrl:    'http://localhost:1234',
+  lmsModel:  '',
+  comfyUrl:  'http://localhost:8188',
+  wfJson:    '',
+  promptPath: '',
+};
+
+// Radio state machine
+// States: idle | generating_next | playing | playing+generating | done
+let state = 'idle';
+
+let nowPlaying = null;    // { prompt, audioUrl, audioBlob }
+let nextTrack  = null;    // { prompt, audioUrl, audioBlob } — ready to play
+let isGeneratingNext = false;
+let waitForNext = false;  // if true, silence after current track instead of auto-playing queue
+
+let audioCtx = null;
+let analyser = null;
+let audio    = new Audio();
+audio.crossOrigin = 'anonymous';
+
+let comfyClientId = crypto.randomUUID();
+let comfyWs = null;
+let comfyCallbacks = {};
+
+// ═══════════════════════════════════════════════════
+// PERSIST
+// ═══════════════════════════════════════════════════
+function saveCfg() {
+  localStorage.setItem('iradio_cfg', JSON.stringify(cfg));
+  localStorage.setItem('iradio_prompt_path', document.getElementById('prompt-path').value);
+}
+function loadCfg() {
+  try {
+    const c = localStorage.getItem('iradio_cfg');
+    if (c) cfg = { ...cfg, ...JSON.parse(c) };
+    const pp = localStorage.getItem('iradio_prompt_path');
+    if (pp) document.getElementById('prompt-path').value = pp;
+    const sp = localStorage.getItem('iradio_seed');
+    if (sp) document.getElementById('seed-prompt').value = sp;
+  } catch(e) {}
+}
+document.getElementById('seed-prompt').addEventListener('input', () => {
+  localStorage.setItem('iradio_seed', document.getElementById('seed-prompt').value);
+});
+
+// ═══════════════════════════════════════════════════
+// LOG
+// ═══════════════════════════════════════════════════
+function log(msg, cls='') {
+  const el = document.getElementById('log');
+  const d = document.createElement('div');
+  d.className = 'log-entry' + (cls ? ' ' + cls : '');
+  d.textContent = new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}) + '  ' + msg;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════
+// SETTINGS MODAL
+// ═══════════════════════════════════════════════════
+function openSettings() {
+  document.getElementById('cfg-lms-url').value   = cfg.lmsUrl;
+  document.getElementById('cfg-comfy-url').value = cfg.comfyUrl;
+  document.getElementById('cfg-wf-json').value   = cfg.wfJson;
+  document.getElementById('settings-modal').classList.add('open');
+  fetchModels();
+}
+function closeSettings() {
+  document.getElementById('settings-modal').classList.remove('open');
+}
+async function saveSettings() {
+  cfg.lmsUrl   = document.getElementById('cfg-lms-url').value.trim().replace(/\/$/, '');
+  cfg.comfyUrl = document.getElementById('cfg-comfy-url').value.trim().replace(/\/$/, '');
+  cfg.wfJson   = document.getElementById('cfg-wf-json').value.trim();
+  const sel = document.getElementById('cfg-model');
+  if (sel.value) cfg.lmsModel = sel.value;
+  saveCfg();
+  closeSettings();
+  checkServices();
+  connectComfyWs();
+}
+
+async function fetchModels() {
+  const sel = document.getElementById('cfg-model');
+  sel.innerHTML = '<option value="">checking…</option>';
+  try {
+    const r = await fetch(`${document.getElementById('cfg-lms-url').value.trim().replace(/\/$/, '')}/api/v1/models`, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error('bad response');
+    const data = await r.json();
+    let raw = Array.isArray(data) ? data : (data.data || data.models || []);
+    sel.innerHTML = '<option value="">— select model —</option>';
+    raw.forEach(m => {
+      const id = m.key || m.id || m.path || m.name || '(unknown)';
+      const loaded = m.state === 'loaded' || m.loaded === true;
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = (loaded ? '● ' : '○ ') + id;
+      sel.appendChild(opt);
+    });
+    if (cfg.lmsModel) {
+      const match = [...sel.options].find(o => o.value === cfg.lmsModel);
+      if (match) sel.value = cfg.lmsModel;
+    }
+  } catch(e) {
+    sel.innerHTML = '<option value="">— could not connect —</option>';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// SERVICE STATUS
+// ═══════════════════════════════════════════════════
+function setStatus(svc, state, label) {
+  const dot = document.getElementById(`${svc}-dot`);
+  const lbl = document.getElementById(`${svc}-label`);
+  dot.className = 'dot';
+  if (state === 'ok')   dot.classList.add('ok');
+  if (state === 'err')  dot.classList.add('err');
+  if (state === 'busy') dot.classList.add('busy');
+  if (label) lbl.textContent = label;
+}
+async function checkServices() {
+  setStatus('lms', 'busy', 'LM Studio…');
+  try {
+    const r = await fetch(`${cfg.lmsUrl}/api/v1/models`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      const data = await r.json();
+      let raw = Array.isArray(data) ? data : (data.data || data.models || []);
+      const loaded = raw.find(m => m.state === 'loaded' || m.loaded === true);
+      setStatus('lms', 'ok', loaded ? `LMS · ${(loaded.key||loaded.id||'').slice(0,18)}` : 'LM Studio · online');
+    } else throw new Error();
+  } catch(e) { setStatus('lms', 'err', 'LM Studio · offline'); }
+
+  setStatus('comfy', 'busy', 'ComfyUI…');
+  try {
+    const r = await fetch(`${cfg.comfyUrl}/system_stats`, { signal: AbortSignal.timeout(3000) });
+    setStatus('comfy', r.ok ? 'ok' : 'err', r.ok ? 'ComfyUI · online' : 'ComfyUI · error');
+  } catch(e) { setStatus('comfy', 'err', 'ComfyUI · offline'); }
+}
+
+// ═══════════════════════════════════════════════════
+// COMFYUI WEBSOCKET
+// ═══════════════════════════════════════════════════
+function connectComfyWs() {
+  if (comfyWs) { try { comfyWs.close(); } catch(e){} }
+  const url = cfg.comfyUrl.replace(/^http/, 'ws') + `/ws?clientId=${comfyClientId}`;
+  try {
+    comfyWs = new WebSocket(url);
+    comfyWs.onmessage = handleComfyWs;
+    comfyWs.onclose   = () => setTimeout(connectComfyWs, 5000);
+    comfyWs.onerror   = () => {};
+  } catch(e) {}
+}
+
+function handleComfyWs(event) {
+  let msg; try { msg = JSON.parse(event.data); } catch(e) { return; }
+  const { type, data } = msg;
+  if (!data) return;
+  if (type === 'progress') {
+    const cb = comfyCallbacks[data.prompt_id];
+    if (cb?.onProgress) cb.onProgress(data.value / data.max);
+  }
+  if (type === 'executing' && data.node === null) {
+    const cb = comfyCallbacks[data.prompt_id];
+    if (cb) { cb.onDone && cb.onDone(); delete comfyCallbacks[data.prompt_id]; }
+  }
+  if (type === 'execution_error') {
+    const cb = comfyCallbacks[data.prompt_id];
+    if (cb) { cb.onError && cb.onError(data.exception_message || 'error'); delete comfyCallbacks[data.prompt_id]; }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// LMS — UNLOAD / LOAD / GENERATE VARIATION
+// ═══════════════════════════════════════════════════
+async function lmsUnload() {
+  log('Unloading LMS model…', 'warn');
+  setStatus('lms', 'busy', 'LM Studio · unloading');
+  try {
+    await fetch(`${cfg.lmsUrl}/v1/models/unload`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}',
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch(e) {
+    try {
+      await fetch(`${cfg.lmsUrl}/v1/models/${encodeURIComponent(cfg.lmsModel)}`, {
+        method: 'DELETE', signal: AbortSignal.timeout(5000)
+      });
+    } catch(e2) {}
+  }
+  setStatus('lms', 'ok', 'LM Studio · idle');
+  log('LMS unloaded. VRAM free.', 'ok');
+  await sleep(600);
+}
+
+async function lmsLoad() {
+  if (!cfg.lmsModel) return;
+  log(`Loading LMS: ${cfg.lmsModel.slice(0,30)}…`, 'accent');
+  setStatus('lms', 'busy', 'LM Studio · loading');
+  try {
+    const r = await fetch(`${cfg.lmsUrl}/v1/chat/completions`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ model: cfg.lmsModel, max_tokens: 1, messages: [{role:'user',content:'hi'}] }),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (r.ok) {
+      setStatus('lms', 'ok', `LMS · ${cfg.lmsModel.slice(0,18)}`);
+      log('LMS loaded.', 'ok');
+    } else throw new Error(`HTTP ${r.status}`);
+  } catch(e) {
+    setStatus('lms', 'err', 'LM Studio · error');
+    log(`LMS load failed: ${e.message}`, 'err');
+  }
+}
+
+async function generateVariation(currentSeed, previousPrompt, lengthSecs) {
+  log('Generating prompt via Gemma…', 'accent');
+  setStatus('lms', 'busy', 'LM Studio · generating');
+
+  // Gemma produces the full musical description + BPM only.
+  // Length is appended here from the slider so it's always exactly what the user set.
+  const systemPrompt = `You are an expert musician, sound designer, and audio prompt engineer specializing in Stable Audio 3.
+
+Your task: transform the user's music description into ONE fully-formed, production-ready audio generation prompt.
+
+Rules:
+1. Start with genre/style and optional mood adjectives.
+2. List main instruments that define the track.
+3. Add supporting layers: pads, harmonics, effects, field recordings, textures.
+4. Include rhythm/percussion elements (drums, hi-hats, congas, brushes, polyrhythms, etc).
+5. Weave mood and energy naturally into the sentence (e.g. "creating bright uplifting tension").
+6. Specify BPM as an integer. End with: BPM: X
+7. Combine everything into ONE natural, fluid sentence. No semicolons. No bullet points.
+8. Do NOT include any Length or duration — that is handled externally.
+
+Format exactly:
+[Full instrumental description in one sentence]. BPM: X
+
+If a previous prompt is given, evolve it subtly — shift texture, mood, energy, or introduce a new element. Do NOT repeat the previous prompt verbatim.
+
+Output ONLY the final prompt. No preamble, no explanation, no quotes.`;
+
+  const userMsg = previousPrompt
+    ? `Seed vibe: "${currentSeed}"\n\nPrevious prompt used: "${previousPrompt}"\n\nGenerate the next evolved variation:`
+    : `Seed vibe: "${currentSeed}"\n\nGenerate the first prompt:`;
+
+  try {
+    const r = await fetch(`${cfg.lmsUrl}/v1/chat/completions`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: cfg.lmsModel, max_tokens: 200,
+        temperature: 0.85,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user',   content: userMsg }
+        ]
+      }),
+      signal: AbortSignal.timeout(60000)
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    let text = data.choices?.[0]?.message?.content?.trim() || currentSeed;
+    // Strip accidental leading/trailing quotes
+    text = text.replace(/^["']|["']$/g, '').trim();
+    // Strip any Length Gemma might have added anyway
+    text = text.replace(/\.?\s*Length:\s*\d+\s*seconds?\.?/gi, '').trim();
+    // Append the slider length
+    text = `${text} Length: ${lengthSecs} seconds`;
+    setStatus('lms', 'ok', 'LMS · done');
+    log(`Prompt: "${text.slice(0,70)}…"`, 'accent');
+    return text;
+  } catch(e) {
+    log(`Gemma generation failed: ${e.message} — using seed`, 'err');
+    setStatus('lms', 'ok', 'LMS · idle');
+    return `${currentSeed} Length: ${lengthSecs} seconds`;
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// COMFYUI — INJECT + SUBMIT + POLL + FETCH AUDIO
+// ═══════════════════════════════════════════════════
+function injectValue(obj, path, value) {
+  const parts = [];
+  let buf = '', inQuote = false;
+  for (let i = 0; i < path.length; i++) {
+    const c = path[i];
+    if (c === '"') { inQuote = !inQuote; continue; }
+    if (c === '.' && !inQuote) { parts.push(buf); buf = ''; continue; }
+    buf += c;
+  }
+  if (buf) parts.push(buf);
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const seg = parts[i];
+    if (cur[seg] !== undefined) { cur = cur[seg]; }
+    else {
+      const match = Object.keys(cur).find(k => cur[k]?.class_type === seg || cur[k]?._meta?.title === seg);
+      if (match) cur = cur[match];
+      else throw new Error(`path segment "${seg}" not found`);
+    }
+  }
+  cur[parts[parts.length - 1]] = value;
+}
+
+async function generateAudio(prompt) {
+  // Returns { audioUrl, audioBlob } or throws
+  if (!cfg.wfJson) throw new Error('No workflow JSON configured. Open settings.');
+  const promptPath = document.getElementById('prompt-path').value.trim();
+
+  let wfJson; try { wfJson = JSON.parse(cfg.wfJson); } catch(e) { throw new Error('Invalid workflow JSON'); }
+
+  if (promptPath && prompt) {
+    try { injectValue(wfJson, promptPath, prompt); }
+    catch(e) { log(`Prompt injection warning: ${e.message}`, 'warn'); }
+  }
+
+  // Sync Float (Duration) node to match the slider — this is what EmptyLatentAudio
+  // uses to size the audio buffer, so it must match the Length in the prompt.
+  const lengthSecs = getLengthSeconds();
+  try { injectValue(wfJson, '74.inputs.value', lengthSecs); }
+  catch(e) { log(`Duration injection warning: ${e.message}`, 'warn'); }
+  log(`Duration synced: ${lengthSecs}s → node 74`, '');
+
+  setStatus('comfy', 'busy', 'ComfyUI · generating');
+
+  // Submit
+  const res = await fetch(`${cfg.comfyUrl}/prompt`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ prompt: wfJson, client_id: comfyClientId })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  const { prompt_id } = await res.json();
+  log(`ComfyUI job queued: ${prompt_id.slice(0,8)}…`);
+
+  // Wait for completion via WS + polling fallback
+  await new Promise((resolve, reject) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    const fail   = (m) => { if (!done) { done = true; reject(new Error(m)); } };
+
+    comfyCallbacks[prompt_id] = {
+      onProgress: (pct) => setQueueProgress(pct),
+      onDone: finish,
+      onError: fail,
+    };
+
+    // Polling fallback
+    (async () => {
+      for (let i = 0; i < 180; i++) {
+        await sleep(2000);
+        if (done) break;
+        try {
+          const h = await fetch(`${cfg.comfyUrl}/history/${prompt_id}`);
+          const hd = await h.json();
+          if (hd[prompt_id]?.status?.completed) { finish(); break; }
+        } catch(e) {}
+      }
+      if (!done) fail('Timed out after 6 minutes');
+    })();
+  });
+
+  setQueueProgress(1);
+
+  // Fetch output — look for audio files first, then image fallback
+  const h = await fetch(`${cfg.comfyUrl}/history/${prompt_id}`);
+  const hd = await h.json();
+  const outputs = hd[prompt_id]?.outputs;
+  if (!outputs) throw new Error('No outputs in history');
+
+  const audioExts = ['flac','wav','mp3','ogg','m4a','aac'];
+  for (const nodeId of Object.keys(outputs)) {
+    const node = outputs[nodeId];
+    // Audio outputs come as node.audio or node.files arrays
+    const candidates = [...(node.audio || []), ...(node.files || []), ...(node.images || [])];
+    for (const f of candidates) {
+      const ext = (f.filename || '').split('.').pop().toLowerCase();
+      if (audioExts.includes(ext)) {
+        const url = `${cfg.comfyUrl}/view?filename=${encodeURIComponent(f.filename)}&subfolder=${encodeURIComponent(f.subfolder||'')}&type=${f.type||'output'}`;
+        log(`Audio ready: ${f.filename}`, 'ok');
+        setStatus('comfy', 'ok', 'ComfyUI · done');
+        return { audioUrl: url, filename: f.filename };
+      }
+    }
+  }
+  throw new Error('No audio output found. Check your workflow has a SaveAudio or VHS_VideoCombine node.');
+}
+
+async function purgeComfy() {
+  try {
+    await fetch(`${cfg.comfyUrl}/free`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ unload_models: true, free_memory: true }),
+      signal: AbortSignal.timeout(8000)
+    });
+    log('ComfyUI VRAM cleared.', 'ok');
+  } catch(e) { log('ComfyUI purge failed (non-fatal).', 'warn'); }
+}
+
+// ═══════════════════════════════════════════════════
+// STATE MACHINE
+// ═══════════════════════════════════════════════════
+let seedPrompt   = '';
+let lastPrompt   = '';
+let radioRunning = false;
+
+// Always reads the CURRENT textarea value — so changing the prompt mid-session
+// affects the next generation immediately.
+function getLivePrompt() {
+  return document.getElementById('seed-prompt').value.trim() || seedPrompt;
+}
+
+function getLengthSeconds() {
+  return parseInt(document.getElementById('duration-slider').value, 10);
+}
+
+function updateDurationDisplay(val) {
+  const s = parseInt(val, 10);
+  const m = Math.floor(s / 60);
+  const sec = String(s % 60).padStart(2, '0');
+  document.getElementById('duration-display').textContent = `${m}:${sec}`;
+}
+
+function getToggles() {
+  return {
+    unloadLms:  document.getElementById('tog-unload-lms').classList.contains('on'),
+    purgeComfy: document.getElementById('tog-purge-comfy').classList.contains('on'),
+    reloadLms:  document.getElementById('tog-reload-lms').classList.contains('on'),
+  };
+}
+
+async function launch() {
+  seedPrompt = document.getElementById('seed-prompt').value.trim();
+  if (!seedPrompt) { log('Enter a seed prompt first.', 'warn'); return; }
+  if (!cfg.lmsModel) { log('Select a model in settings first.', 'warn'); openSettings(); return; }
+  if (!cfg.wfJson) { log('Paste your workflow JSON in settings first.', 'warn'); openSettings(); return; }
+
+  radioRunning = true;
+  lastPrompt   = '';
+  nextTrack    = null;
+  nowPlaying   = null;
+  waitForNext  = false;
+  document.getElementById('wait-btn').classList.remove('active');
+
+  document.getElementById('launch-btn').disabled = true;
+  document.getElementById('skip-btn').disabled   = true;
+
+  log('Radio starting…', 'accent');
+  log('Tip: change the seed prompt anytime — next generation picks it up.', '');
+  setNowPlaying('generating first track…', '');
+
+  // Generate first track then start playing
+  const firstTrack = await buildTrack();
+  if (!firstTrack) { stop(); return; }
+  playTrack(firstTrack);
+
+  // Immediately start generating track 2 in background
+  kickNextGeneration();
+}
+
+async function buildTrack() {
+  // Returns { prompt, audioUrl } or null on failure
+  isGeneratingNext = true;
+  setQueueState('generating', 'generating variation…');
+  setQueueProgress(0);
+
+  const t = getToggles();
+  // Snapshot the live prompt and length at the moment this generation starts
+  const currentSeed = getLivePrompt();
+  const lengthSecs  = getLengthSeconds();
+
+  try {
+    const variation = await generateVariation(currentSeed, lastPrompt, lengthSecs);
+    lastPrompt = variation;
+
+    // Unload LMS before ComfyUI if toggled
+    if (t.unloadLms) await lmsUnload();
+
+    setQueueState('generating', `generating audio…`);
+    const result = await generateAudio(variation);
+
+    if (t.purgeComfy) await purgeComfy();
+    if (t.reloadLms)  await lmsLoad();
+
+    isGeneratingNext = false;
+    return { prompt: variation, audioUrl: result.audioUrl, filename: result.filename };
+
+  } catch(e) {
+    log(`Track generation failed: ${e.message}`, 'err');
+    isGeneratingNext = false;
+    if (t.reloadLms) await lmsLoad();
+    return null;
+  }
+}
+
+function playTrack(track) {
+  nowPlaying = track;
+  setNowPlaying(track.prompt, '');
+  setQueueState('empty', 'loading next track…');
+  setQueueProgress(0);
+
+  audio.src = track.audioUrl;
+  audio.load();
+  audio.play().catch(e => log(`Playback error: ${e.message}`, 'err'));
+
+  setupAudioViz();
+  log(`Now playing: "${track.prompt.slice(0,50)}…"`, 'ok');
+  document.getElementById('skip-btn').disabled = !nextTrack;
+}
+
+function kickNextGeneration() {
+  if (isGeneratingNext || !radioRunning) return;
+  setQueueState('generating', 'generating next track…');
+  setQueueProgress(0);
+
+  buildTrack().then(track => {
+    if (!radioRunning) return;
+    if (track) {
+      nextTrack = track;
+      setQueueState('ready', `ready: "${track.prompt.slice(0,45)}…"`);
+      setQueueProgress(1);
+      document.getElementById('skip-btn').disabled = false;
+      log('Next track ready.', 'ok');
+    } else {
+      setQueueState('empty', 'generation failed — retrying…');
+      setTimeout(kickNextGeneration, 3000);
+    }
+  });
+}
+
+function toggleWait() {
+  waitForNext = !waitForNext;
+  const btn = document.getElementById('wait-btn');
+  btn.classList.toggle('active', waitForNext);
+  if (waitForNext) {
+    log('Wait mode ON — silence after current track until next is ready.', 'warn');
+  } else {
+    log('Wait mode OFF — will auto-play next track.', 'ok');
+    // If a track is already queued and we're in silence, start it now
+    if (!audio.src && nextTrack) {
+      const track = nextTrack;
+      nextTrack = null;
+      document.getElementById('skip-btn').disabled = true;
+      playTrack(track);
+      kickNextGeneration();
+    }
+  }
+}
+
+function skip() {
+  if (!nextTrack) return;
+  waitForNext = false;
+  document.getElementById('wait-btn').classList.remove('active');
+  audio.pause();
+  const track = nextTrack;
+  nextTrack = null;
+  document.getElementById('skip-btn').disabled = true;
+  playTrack(track);
+  kickNextGeneration();
+}
+
+function stop() {
+  radioRunning    = false;
+  isGeneratingNext = false;
+  waitForNext     = false;
+  audio.pause();
+  audio.src = '';
+  nowPlaying = null;
+  nextTrack  = null;
+  document.getElementById('launch-btn').disabled = false;
+  document.getElementById('skip-btn').disabled   = true;
+  document.getElementById('wait-btn').classList.remove('active');
+  setNowPlaying('—', '');
+  setQueueState('empty', 'stopped');
+  setQueueProgress(0);
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('player-time').textContent = '0:00 / 0:00';
+  stopViz();
+  log('Radio stopped.', 'warn');
+}
+
+// When current track ends naturally
+audio.addEventListener('ended', () => {
+  if (!radioRunning) return;
+
+  // If wait mode is ON, go silent and show status — skip auto-play
+  if (waitForNext) {
+    setNowPlaying('— waiting for next track —', 'wait mode active');
+    log('Wait mode: silence. Hit skip or toggle wait off to resume.', 'warn');
+    // Keep checking for next track in case we want to un-wait
+    const pollForResume = () => {
+      if (!radioRunning) return;
+      if (!waitForNext && nextTrack) {
+        const track = nextTrack;
+        nextTrack = null;
+        document.getElementById('skip-btn').disabled = true;
+        playTrack(track);
+        kickNextGeneration();
+      } else {
+        setTimeout(pollForResume, 500);
+      }
+    };
+    setTimeout(pollForResume, 500);
+    return;
+  }
+
+  if (nextTrack) {
+    const track = nextTrack;
+    nextTrack = null;
+    document.getElementById('skip-btn').disabled = true;
+    playTrack(track);
+    kickNextGeneration();
+  } else {
+    // Nothing ready — wait and keep generating
+    setNowPlaying('loading next track…', 'generating…');
+    const waitForNextReady = () => {
+      if (!radioRunning) return;
+      if (nextTrack) {
+        const track = nextTrack;
+        nextTrack = null;
+        playTrack(track);
+        kickNextGeneration();
+      } else {
+        setTimeout(waitForNextReady, 500);
+      }
+    };
+    setTimeout(waitForNextReady, 500);
+  }
+});
+
+// Player progress
+audio.addEventListener('timeupdate', () => {
+  const cur = audio.currentTime;
+  const dur = audio.duration || 0;
+  if (dur > 0) document.getElementById('progress-fill').style.width = (cur / dur * 100).toFixed(2) + '%';
+  document.getElementById('player-time').textContent = `${fmt(cur)} / ${fmt(dur)}`;
+});
+
+function seekAudio(e) {
+  if (!audio.duration) return;
+  const rect = document.getElementById('progress-track').getBoundingClientRect();
+  const pct  = (e.clientX - rect.left) / rect.width;
+  audio.currentTime = pct * audio.duration;
+}
+
+function fmt(s) {
+  s = Math.floor(s || 0);
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+
+// ═══════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════
+function setNowPlaying(prompt, stateText) {
+  document.getElementById('np-prompt').textContent  = prompt || '—';
+  document.getElementById('np-state').textContent   = stateText || '';
+}
+function setQueueState(cls, text) {
+  const card = document.getElementById('queue-card');
+  card.className = 'queue-card ' + cls;
+  document.getElementById('queue-text').textContent = text;
+}
+function setQueueProgress(pct) {
+  document.getElementById('queue-progress').style.width = (pct * 100).toFixed(1) + '%';
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════════════════
+// AUDIO VISUALIZER
+// ═══════════════════════════════════════════════════
+let vizAnim = null;
+let vizDataArray = null;
+let vizBars = 80;
+
+function setupAudioViz() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser  = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    vizDataArray = new Uint8Array(analyser.frequencyBinCount);
+    const src = audioCtx.createMediaElementSource(audio);
+    src.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!vizAnim) drawViz();
+}
+
+function drawViz() {
+  const canvas = document.getElementById('viz');
+  const wrap   = document.getElementById('viz-wrap');
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  const ctx   = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  vizAnim = requestAnimationFrame(drawViz);
+
+  if (!analyser || !vizDataArray) {
+    ctx.clearRect(0, 0, W, H);
+    return;
+  }
+  analyser.getByteFrequencyData(vizDataArray);
+
+  ctx.clearRect(0, 0, W, H);
+
+  const barW   = (W / vizBars) * 0.6;
+  const gap    = (W / vizBars) * 0.4;
+  const maxH   = H * 0.45;
+  const center = H / 2;
+
+  for (let i = 0; i < vizBars; i++) {
+    const idx    = Math.floor(i * (vizDataArray.length / vizBars));
+    const val    = vizDataArray[idx] / 255;
+    const barH   = val * maxH;
+    const x      = i * (barW + gap) + gap / 2;
+
+    // Color shifts from accent to accent2 based on intensity
+    const r = Math.round(0   + val * 255);
+    const g = Math.round(229 - val * 122);
+    const b = Math.round(255 - val * 202);
+
+    ctx.fillStyle = `rgba(${r},${g},${b},${0.3 + val * 0.7})`;
+
+    // Draw mirrored bar (top and bottom)
+    ctx.fillRect(x, center - barH, barW, barH);
+    ctx.fillRect(x, center,        barW, barH);
+
+    // Glow peak dot
+    if (val > 0.5) {
+      ctx.fillStyle = `rgba(${r},${g},${b},0.9)`;
+      ctx.fillRect(x, center - barH - 2, barW, 2);
+      ctx.fillRect(x, center + barH,     barW, 2);
+    }
+  }
+
+  // Subtle center line
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillRect(0, center - 0.5, W, 1);
+}
+
+function stopViz() {
+  if (vizAnim) { cancelAnimationFrame(vizAnim); vizAnim = null; }
+  const canvas = document.getElementById('viz');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// resize canvas
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('viz');
+  const wrap   = document.getElementById('viz-wrap');
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+});
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+function init() {
+  loadCfg();
+  checkServices();
+  connectComfyWs();
+
+  // Size canvas
+  const canvas = document.getElementById('viz');
+  const wrap   = document.getElementById('viz-wrap');
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+
+  log('Infinite Radio ready.', 'ok');
+  log('1. Open settings → select Gemma model + paste simple workflow JSON', '');
+  log('2. Prompt path is pre-set to 62.inputs.text', '');
+  log('3. Enter a seed vibe and hit START — change prompt anytime!', '');
+}
+
+init();
+</script>
+</body>
+</html>
